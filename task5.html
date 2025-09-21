@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Mini E-Shop</title>
+  <meta name="description" content="Mini e-shop demonstrating performance, responsiveness, and cross-browser compatibility for ApexPlanet Task 5." />
+
+  <style>
+    :root{
+      --bg:#0b1220;--card:#0f1724;--accent:#06b6d4;--muted:#9aa6b2;--glass:rgba(255,255,255,0.03);
+      --max-width:1100px;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#5f6b55 0%,#5d6954 100%);color:#eaf6ff}
+    .wrap{max-width:var(--max-width);margin:28px auto;padding:18px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);box-shadow:0 10px 40px rgba(2,6,23,0.8)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.03)}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#2563eb);display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{margin:0;font-size:18px}
+    .controls{display:flex;gap:10px;align-items:center}
+    .search{padding:8px 12px;border-radius:10px;border:none;background:rgba(21, 15, 15, 0.03);color:rgb(216, 211, 211);min-width:180px}
+    .btn{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:10px;color:inherit;cursor:pointer}
+    .grid{display:grid;grid-template-columns:1fr 340px;gap:18px;margin-top:18px}
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+    .card{background:linear-gradient(180deg,rgba(255, 255, 255, 0.838),transparent);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:8px}
+    .card img{width:100%;height:140px;object-fit:cover;border-radius:8px}
+    .price{font-weight:700}
+    .muted{color:var(--muted);font-size:13px}
+    .cart{padding:12px;border-radius:12px;border:1px solid rgba(255, 255, 255, 0.769);background:linear-gradient(180deg,transparent,rgba(255,255,255,0.01))}
+    .cart-list{max-height:320px;overflow:auto;margin-top:8px}
+    .cart-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid rgba(255,255,255,0.02)}
+    .empty{padding:18px;text-align:center;color:var(--muted)}
+    footer{margin-top:18px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.03);display:flex;justify-content:space-between;align-items:center}
+   
+    @media (max-width:980px){ .grid{grid-template-columns:1fr} .controls{flex-wrap:wrap} .products{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))} }
+    @media (max-width:420px){ header{flex-direction:column;align-items:flex-start} .search{min-width:100%} .controls{width:100%;justify-content:space-between} }
+  </style>
+
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" as="style" onload="this.rel='stylesheet'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <header>
+      <div class="brand" aria-hidden="false">
+        <div class="logo">B</div>
+        <div>
+          <h1>My Mini E-Shop</h1>
+          <div class="muted">Capstone: dynamic features, performance & compatibility</div>
+        </div>
+      </div>
+
+      <div class="controls" role="region" aria-label="search and filters">
+        <input id="search" class="search" type="search" placeholder="Search products..." aria-label="Search products">
+        <select id="sort" class="btn" aria-label="Sort products">
+          <option value="relevance">Sort: Relevance</option>
+          <option value="price-asc">Price ↑</option>
+          <option value="price-desc">Price ↓</option>
+        </select>
+        <button id="clearCache" class="btn" title="Clear cached site data">Clear Cache</button>
+      </div>
+    </header>
+
+    <main class="grid" role="main">
+      <section>
+        <div class="muted" id="status">Showing <span id="count">0</span> products</div>
+        <div class="products" id="products" aria-live="polite"></div>
+      </section>
+
+      <aside class="cart" aria-label="Shopping cart">
+        <h2 style="margin:0 0 8px 0">Cart</h2>
+        <div id="cartList" class="cart-list"></div>
+        <div id="cartSummary" style="margin-top:12px"></div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button id="checkout" class="btn">Checkout</button>
+          <button id="clearCart" class="btn">Clear</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <div class="muted">Optimizations: inline critical CSS, lazy images, single-file, service worker</div>
+      <div class="muted">Cross-browser: Chrome / Firefox / Safari / Edge</div>
+    </footer>
+  </div>
+
+  
+  <script defer>
+  (function () {
+    'use strict';
+
+   
+    const PRODUCTS = [
+      { id: 'p1', name: 'Minimal Backpack', price: 49.99, img: 'https://tse2.mm.bing.net/th?id=OIF.Kc8xomqn%2bENbqDLJuwYQFA&pid=Api&P=0&h=180', desc:'Compact everyday backpack.' },
+      { id: 'p2', name: 'Wireless Headphones', price: 89.99, img: 'https://tse2.mm.bing.net/th/id/OIP.AJiBRvNDWY38FE0Grnw99QHaE8?pid=Api&P=0&h=180', desc:'Comfortable sound, long battery.' },
+      { id: 'p3', name: 'Smart Watch', price: 129.99, img: 'https://tse3.mm.bing.net/th/id/OIP.JrD_qozBeDfD09ERbP5HawHaE7?pid=Api&P=0&h=180', desc:'Health tracking & notifications.' },
+      { id: 'p4', name: 'Sleek Sunglasses', price: 29.99, img: 'https://tse3.mm.bing.net/th/id/OIF.5QBpchTqJas9AvTj9N4FNQ?pid=Api&P=0&h=180', desc:'UV protection with style.' },
+      { id: 'p5', name: 'Running Shoes', price: 69.99, img: 'https://tse4.mm.bing.net/th/id/OIP.U3G5Q5RpIi0tdxAR9ZU_3wHaEK?pid=Api&P=0&h=180', desc:'Lightweight & supportive.' },
+      { id: 'p6', name: 'Portable Charger', price: 39.99, img: 'https://tse2.mm.bing.net/th/id/OIP.u3g85CFP2zRD2mqxm3RkjAHaE8?pid=Api&P=0&h=180', desc:'Fast, compact power bank.' }
+    ];
+
+   
+    const productsEl = document.getElementById('products');
+    const countEl = document.getElementById('count');
+    const searchEl = document.getElementById('search');
+    const sortEl = document.getElementById('sort');
+    const cartListEl = document.getElementById('cartList');
+    const cartSummaryEl = document.getElementById('cartSummary');
+    const checkoutBtn = document.getElementById('checkout');
+    const clearCartBtn = document.getElementById('clearCart');
+    const clearCacheBtn = document.getElementById('clearCache');
+
+    
+    let state = {
+      products: PRODUCTS.slice(),
+      query: '',
+      sort: 'relevance',
+      cart: loadCart()
+    };
+
+
+    function formatPrice(n){ return '₹' + n.toFixed(2); } // Use INR symbol as user is in India per context; works cross-browser.
+    function saveCart(){ localStorage.setItem('apex_cart_v1', JSON.stringify(state.cart)); }
+    function loadCart(){ try{ return JSON.parse(localStorage.getItem('apex_cart_v1')) || {}; } catch(e){ return {}; } }
+
+   
+    function renderProducts(){
+      const q = state.query.trim().toLowerCase();
+      let list = state.products.filter(p => !q || p.name.toLowerCase().includes(q) || (p.desc && p.desc.toLowerCase().includes(q)));
+      
+      if(state.sort === 'price-asc') list.sort((a,b)=>a.price-b.price);
+      else if(state.sort === 'price-desc') list.sort((a,b)=>b.price-a.price);
+      
+      productsEl.innerHTML = list.map(p => `
+        <article class="card" data-id="${p.id}" tabindex="0" aria-labelledby="${p.id}-name">
+          <img loading="lazy" src="${p.img}" alt="${escapeHtml(p.name)}">
+          <div><div id="${p.id}-name" style="font-weight:600">${escapeHtml(p.name)}</div>
+          <div class="muted" style="font-size:13px">${escapeHtml(p.desc || '')}</div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">
+            <div class="price">${formatPrice(p.price)}</div>
+            <button class="btn addBtn" data-id="${p.id}">Add</button>
+          </div>
+        </article>
+      `).join('');
+      countEl.textContent = list.length;
+    
+      document.querySelectorAll('.addBtn').forEach(b => b.addEventListener('click', addToCart));
+    }
+
+    function renderCart(){
+      const keys = Object.keys(state.cart);
+      if(!keys.length){
+        cartListEl.innerHTML = `<div class="empty">Your cart is empty</div>`;
+        cartSummaryEl.innerHTML = '';
+        return;
+      }
+      cartListEl.innerHTML = keys.map(id => {
+        const item = state.cart[id];
+        return `<div class="cart-item" data-id="${id}">
+          <div style="flex:1">
+            <div style="font-weight:600">${escapeHtml(item.name)}</div>
+            <div class="muted" style="font-size:12px">${formatPrice(item.price)} x ${item.qty}</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="btn dec" data-id="${id}">−</button>
+            <button class="btn inc" data-id="${id}">+</button>
+            <button class="btn remove" data-id="${id}">Remove</button>
+          </div>
+        </div>`;
+      }).join('');
+      
+      const total = keys.reduce((s,k)=>s + state.cart[k].price * state.cart[k].qty, 0);
+      cartSummaryEl.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="muted">Total:</div><div style="font-weight:700">${formatPrice(total)}</div>
+      </div>`;
+      
+      cartListEl.querySelectorAll('.inc').forEach(b => b.addEventListener('click', e => changeQty(e, 1)));
+      cartListEl.querySelectorAll('.dec').forEach(b => b.addEventListener('click', e => changeQty(e, -1)));
+      cartListEl.querySelectorAll('.remove').forEach(b => b.addEventListener('click', removeFromCart));
+    }
+
+    function addToCart(e){
+      const id = e.currentTarget.dataset.id;
+      const p = PRODUCTS.find(x => x.id === id);
+      if(!p) return;
+      if(!state.cart[id]) state.cart[id] = { id: p.id, name: p.name, price: p.price, qty: 0 };
+      state.cart[id].qty += 1;
+      saveCart();
+      renderCart();
+      // small accessible notification
+      showToast(`${p.name} added to cart`);
+    }
+
+    function changeQty(e, delta){
+      const id = e.currentTarget.dataset.id;
+      if(!state.cart[id]) return;
+      state.cart[id].qty += delta;
+      if(state.cart[id].qty <= 0) delete state.cart[id];
+      saveCart();
+      renderCart();
+    }
+
+    function removeFromCart(e){
+      const id = e.currentTarget.dataset.id;
+      delete state.cart[id];
+      saveCart();
+      renderCart();
+    }
+
+    function clearCart(){
+      state.cart = {};
+      saveCart();
+      renderCart();
+    }
+
+    function checkout(){
+      const items = Object.values(state.cart);
+      if(!items.length){ alert('Cart is empty'); return; }
+     
+      const total = items.reduce((s,i)=>s + i.price * i.qty, 0);
+      
+      const orders = JSON.parse(localStorage.getItem('apex_orders') || '[]');
+      orders.unshift({ id: 'ord_' + Date.now(), date: new Date().toISOString(), items, total });
+      localStorage.setItem('apex_orders', JSON.stringify(orders.slice(0,50)));
+      clearCart();
+      showToast('Order placed — total ' + formatPrice(total));
+    }
+
+  
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    
+    let toastTimer = null;
+    function showToast(msg){
+      let t = document.getElementById('apx_toast');
+      if(!t){
+        t = document.createElement('div');
+        t.id = 'apx_toast';
+        t.style.position = 'fixed';
+        t.style.right = '18px';
+        t.style.bottom = '18px';
+        t.style.background = 'rgba(0,0,0,0.7)';
+        t.style.color = '#fff';
+        t.style.padding = '10px 14px';
+        t.style.borderRadius = '8px';
+        t.style.zIndex = 9999;
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.opacity = '1';
+      if(toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=>{ t.style.opacity = '0'; }, 2500);
+    }
+
+    
+    let searchDeb;
+    searchEl.addEventListener('input', (e) => {
+      clearTimeout(searchDeb);
+      searchDeb = setTimeout(()=> {
+        state.query = e.target.value;
+        renderProducts();
+      }, 220);
+    });
+
+    sortEl.addEventListener('change', (e) => {
+      state.sort = e.target.value;
+      renderProducts();
+    });
+
+    
+    productsEl.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter'){
+        const card = e.target.closest('.card');
+        if(card && card.dataset.id) {
+          const id = card.dataset.id;
+          const btn = card.querySelector('.addBtn');
+          if(btn) btn.click();
+        }
+      }
+    });
+
+   
+    clearCacheBtn.addEventListener('click', async () => {
+      if('caches' in window){
+        try{
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }catch(err){}
+      }
+      if('serviceWorker' in navigator){
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for(const r of regs) r.unregister().catch(()=>{});
+      }
+      showToast('Cache & service worker cleared. Reloading...');
+      setTimeout(()=>location.reload(true), 900);
+    });
+
+    
+    clearCartBtn.addEventListener('click', () => { if(confirm('Clear cart?')) clearCart(); });
+    checkoutBtn.addEventListener('click', () => { checkout(); });
+
+    
+    (function featureChecks(){
+      
+      if(!('loading' in HTMLImageElement.prototype) && 'IntersectionObserver' in window){
+        const io = new IntersectionObserver((entries, observer) => {
+          entries.forEach(entry => {
+            if(entry.isIntersecting){
+              const img = entry.target;
+          
+              observer.unobserve(img);
+            }
+          });
+        });
+        
+        setTimeout(()=> document.querySelectorAll('img[loading="lazy"]').forEach(img => io.observe(img)), 300);
+      }
+
+      try { localStorage.setItem('__apx_test__', '1'); localStorage.removeItem('__apx_test__'); } catch(e){ alert('Local storage unavailable. Some features may not work.'); }
+    })();
+
+
+    function init(){
+      renderProducts();
+      renderCart();
+      
+      const link = document.createElement('link'); link.rel='preconnect'; link.href='https://picsum.photos'; document.head.appendChild(link);
+    }
+    init();
+
+
+    if('serviceWorker' in navigator){
+      try {
+        const swCode = `
+          const CACHE = 'apex-capstone-eshop-v1';
+          const ASSETS = ['/', location.pathname, location.href];
+          self.addEventListener('install', e => {
+            self.skipWaiting();
+            e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(()=>{}));
+          });
+          self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+          self.addEventListener('fetch', e => {
+            if(e.request.method !== 'GET') return;
+            e.respondWith(caches.match(e.request).then(cached => cached || fetch(e.request).then(resp => {
+              try{ const copy = resp.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }catch(err){}
+              return resp;
+            }).catch(()=>caches.match('/'))));
+          });
+        `;
+        const blob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).catch(()=>{/*ignore*/});
+      } catch(err) { /* ignore SW errors */ }
+    }
+
+    window.__APEX = { state, renderProducts, renderCart, PRODUCTS };
+
+  })();
+  </script>
+</body>
+</html>
